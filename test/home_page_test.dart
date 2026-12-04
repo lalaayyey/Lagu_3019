@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:katalog_lagu_3019/pages/home_page.dart';
+import 'package:katalog_lagu_3019/providers/favorites_provider.dart';
+import 'package:katalog_lagu_3019/providers/settings_provider.dart';
+import 'package:katalog_lagu_3019/providers/song_provider.dart';
+import 'package:katalog_lagu_3019/services/settings_service.dart';
+import 'package:katalog_lagu_3019/theme/app_theme.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fakes.dart';
+
+Future<SettingsProvider> _settings() async {
+  SharedPreferences.setMockInitialValues({
+    'search_country': 'ID',
+    'search_page_size': 20,
+  });
+  return SettingsProvider(await SettingsService.load());
+}
+
+Widget _buildApp({
+  required FakeItunesApi api,
+  required FakeDatabaseService db,
+  required SettingsProvider settings,
+}) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+      ChangeNotifierProvider(create: (_) => SongProvider(api, db)),
+      ChangeNotifierProvider(create: (_) => FavoritesProvider(db)..load()),
+    ],
+    child: MaterialApp(
+      theme: buildAppTheme(Brightness.light),
+      home: const HomePage(),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('menampilkan hasil pencarian dan menandai favorit',
+      (tester) async {
+    final settings = await _settings();
+    final api = FakeItunesApi(
+      songs: [
+        makeSong(title: 'Lagu Uji Satu'),
+        makeSong(trackId: 2, title: 'Lagu Uji Dua'),
+      ],
+    );
+    final db = FakeDatabaseService();
+
+    await tester.pumpWidget(_buildApp(api: api, db: db, settings: settings));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Katalog Lagu 3019'), findsOneWidget);
+    expect(find.text('Lagu Uji Satu'), findsOneWidget);
+    expect(find.text('Lagu Uji Dua'), findsOneWidget);
+    expect(api.calls, 1);
+
+    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await tester.pump();
+
+    expect(db.favorites, hasLength(1));
+  });
+
+  testWidgets('menampilkan error lalu pulih setelah Coba Lagi',
+      (tester) async {
+    final settings = await _settings();
+    final api = FakeItunesApi(
+      songs: [makeSong(title: 'Pulih Setelah Retry')],
+      failuresBeforeSuccess: 1,
+    );
+    final db = FakeDatabaseService();
+
+    await tester.pumpWidget(_buildApp(api: api, db: db, settings: settings));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Gagal memuat data'), findsOneWidget);
+    expect(find.text('Coba Lagi'), findsOneWidget);
+
+    await tester.tap(find.text('Coba Lagi'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Pulih Setelah Retry'), findsOneWidget);
+    expect(api.calls, 2);
+  });
+
+  testWidgets('menampilkan state kosong dengan saran kata kunci',
+      (tester) async {
+    final settings = await _settings();
+    final api = FakeItunesApi(songs: const []);
+    final db = FakeDatabaseService();
+
+    await tester.pumpWidget(_buildApp(api: api, db: db, settings: settings));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Tidak ada lagu ditemukan'), findsOneWidget);
+    expect(find.text('dangdut'), findsOneWidget);
+  });
+}
