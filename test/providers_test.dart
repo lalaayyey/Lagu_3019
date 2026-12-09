@@ -57,7 +57,7 @@ void main() {
       expect(provider.songs, isEmpty);
     });
 
-    test('loadMore meminta halaman berikutnya', () async {
+    test('meneruskan jumlah lagu per halaman ke API', () async {
       final db = FakeDatabaseService();
       final api = FakeItunesApi(
         songs: [
@@ -68,14 +68,12 @@ void main() {
       );
       final provider = SongProvider(api, db);
 
-      await provider.search(term: 'pop', country: 'ID', pageSize: 2);
-      expect(provider.hasMore, isTrue);
+      await provider.search(term: 'pop', country: 'ID', pageSize: 50);
 
-      await provider.loadMore();
-
-      expect(api.calls, 2);
+      expect(api.calls, 1);
+      expect(api.lastLimit, 50);
+      expect(provider.songs, hasLength(3));
       expect(provider.status, SongLoadStatus.success);
-      expect(provider.hasMore, isFalse);
     });
   });
 

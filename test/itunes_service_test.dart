@@ -44,7 +44,6 @@ void main() {
         term: '  melukis  ',
         country: 'ID',
         limit: 20,
-        offset: 0,
       );
 
       expect(capturedUri.host, 'itunes.apple.com');
@@ -52,7 +51,6 @@ void main() {
       expect(capturedUri.queryParameters['country'], 'ID');
       expect(capturedUri.queryParameters['entity'], 'song');
       expect(capturedUri.queryParameters['limit'], '20');
-      expect(capturedUri.queryParameters['offset'], '0');
       expect(result.term, 'melukis');
       expect(result.songs, hasLength(1));
       expect(result.songs.single.title, 'Melukis Senja');
@@ -70,8 +68,7 @@ void main() {
           term: '   ',
           country: 'ID',
           limit: 20,
-          offset: 0,
-        ),
+          ),
         throwsA(
           isA<ItunesApiException>().having(
             (error) => error.message,
@@ -93,8 +90,7 @@ void main() {
           term: 'pop',
           country: 'ID',
           limit: 20,
-          offset: 0,
-        ),
+          ),
         throwsA(
           isA<ItunesApiException>().having(
             (error) => error.message,
@@ -116,8 +112,7 @@ void main() {
           term: 'pop',
           country: 'ID',
           limit: 20,
-          offset: 0,
-        ),
+          ),
         throwsA(isA<ItunesApiException>()),
       );
     });
@@ -133,8 +128,7 @@ void main() {
           term: 'pop',
           country: 'ID',
           limit: 20,
-          offset: 0,
-        ),
+          ),
         throwsA(
           isA<ItunesApiException>().having(
             (error) => error.message,
@@ -157,7 +151,6 @@ void main() {
         term: 'tidakadalagu',
         country: 'ID',
         limit: 20,
-        offset: 0,
       );
       expect(result.songs, isEmpty);
     });

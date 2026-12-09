@@ -11,7 +11,6 @@ abstract class ItunesApi {
     required String term,
     required String country,
     required int limit,
-    required int offset,
   });
 }
 
@@ -37,7 +36,6 @@ class ItunesService implements ItunesApi {
     required String term,
     required String country,
     required int limit,
-    required int offset,
   }) async {
     final trimmed = term.trim();
     if (trimmed.isEmpty) {
@@ -53,7 +51,6 @@ class ItunesService implements ItunesApi {
         'media': 'music',
         'entity': 'song',
         'limit': '$limit',
-        'offset': '$offset',
       },
     );
 
@@ -65,7 +62,7 @@ class ItunesService implements ItunesApi {
           'Coba lagi beberapa saat.',
         );
       }
-      return _parseResponse(trimmed, offset, response.body);
+      return _parseResponse(trimmed, response.body);
     } on ItunesApiException {
       rethrow;
     } on TimeoutException {
@@ -87,7 +84,7 @@ class ItunesService implements ItunesApi {
     }
   }
 
-  SearchResult _parseResponse(String term, int offset, String body) {
+  SearchResult _parseResponse(String term, String body) {
     final decoded = jsonDecode(body);
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Bentuk respons tidak dikenal');
@@ -101,6 +98,6 @@ class ItunesService implements ItunesApi {
         .map(Song.fromJson)
         .where((song) => song.trackId != 0)
         .toList();
-    return SearchResult(term: term, songs: songs, offset: offset);
+    return SearchResult(term: term, songs: songs);
   }
 }

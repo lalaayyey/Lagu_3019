@@ -18,7 +18,7 @@ class SettingsService {
 
   Future<void> setCountry(String value) => _prefs.setString(countryKey, value);
 
-  int get pageSize => _prefs.getInt(pageSizeKey) ?? 20;
+  int get pageSize => _prefs.getInt(pageSizeKey) ?? 50;
 
   Future<void> setPageSize(int value) => _prefs.setInt(pageSizeKey, value);
 

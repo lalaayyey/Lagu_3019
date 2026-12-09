@@ -36,20 +36,20 @@ class FakeItunesApi implements ItunesApi {
   int failuresBeforeSuccess;
   final ItunesApiException error;
   int calls = 0;
+  int lastLimit = 0;
 
   @override
   Future<SearchResult> searchSongs({
     required String term,
     required String country,
     required int limit,
-    required int offset,
   }) async {
     calls++;
+    lastLimit = limit;
     if (calls <= failuresBeforeSuccess) {
       throw error;
     }
-    final page = offset == 0 ? songs : const <Song>[];
-    return SearchResult(term: term, songs: page, offset: offset);
+    return SearchResult(term: term, songs: songs);
   }
 }
 

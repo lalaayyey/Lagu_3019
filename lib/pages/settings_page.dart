@@ -14,7 +14,7 @@ class SettingsPage extends StatelessWidget {
     'MY': 'Malaysia',
   };
 
-  static const List<int> _pageSizes = [15, 20, 30, 50];
+  static const List<int> _pageSizes = [15, 20, 30, 50, 100];
 
   @override
   Widget build(BuildContext context) {

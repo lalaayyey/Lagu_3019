@@ -106,10 +106,8 @@ class SearchResult {
   const SearchResult({
     required this.term,
     required this.songs,
-    required this.offset,
   });
 
   final String term;
   final List<Song> songs;
-  final int offset;
 }

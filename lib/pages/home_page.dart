@@ -31,15 +31,8 @@ class _HomePageState extends State<HomePage> {
   ];
 
   final TextEditingController _searchController = TextEditingController();
-  final ScrollController _scrollController = ScrollController();
   Timer? _debounce;
   bool _didStart = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-  }
 
   @override
   void didChangeDependencies() {
@@ -56,29 +49,7 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
-    _scrollController.dispose();
     super.dispose();
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    final position = _scrollController.position;
-    if (position.pixels >= position.maxScrollExtent - 240) {
-      _loadMore();
-    }
-  }
-
-  Future<void> _loadMore() async {
-    final provider = context.read<SongProvider>();
-    if (!provider.hasMore || provider.status != SongLoadStatus.success) return;
-    final messenger = ScaffoldMessenger.of(context);
-    await provider.loadMore();
-    if (!mounted) return;
-    final error = provider.loadMoreError;
-    if (error != null) {
-      provider.clearLoadMoreError();
-      messenger.showSnackBar(SnackBar(content: Text(error)));
-    }
   }
 
   void _search(String term) {
@@ -260,7 +231,6 @@ class _HomePageState extends State<HomePage> {
             _search(term);
           },
         );
-      case SongLoadStatus.loadingMore:
       case SongLoadStatus.success:
         return LayoutBuilder(
           key: const ValueKey('success'),
@@ -279,19 +249,11 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildList(SongProvider provider, FavoritesProvider favorites) {
     final songs = provider.songs;
-    final showLoader = provider.hasMore;
     return ListView.builder(
-      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
-      itemCount: songs.length + (showLoader ? 1 : 0),
+      itemCount: songs.length,
       itemBuilder: (context, index) {
-        if (index >= songs.length) {
-          return const Padding(
-            padding: EdgeInsets.all(20),
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
         final song = songs[index];
         return SongTile(
           song: song,
@@ -306,9 +268,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildGrid(SongProvider provider, FavoritesProvider favorites) {
     final songs = provider.songs;
-    final showLoader = provider.hasMore;
     return GridView.builder(
-      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -317,11 +277,8 @@ class _HomePageState extends State<HomePage> {
         crossAxisSpacing: 12,
         childAspectRatio: 0.72,
       ),
-      itemCount: songs.length + (showLoader ? 1 : 0),
+      itemCount: songs.length,
       itemBuilder: (context, index) {
-        if (index >= songs.length) {
-          return const Center(child: CircularProgressIndicator());
-        }
         final Song song = songs[index];
         return SongCard(
           song: song,
