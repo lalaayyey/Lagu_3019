@@ -89,13 +89,22 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _openSettings() {
-    Navigator.of(context).push(
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/pengaturan'),
         builder: (_) => const SettingsPage(),
       ),
     );
+    if (!mounted) return;
+    final settings = context.read<SettingsProvider>();
+    final songProvider = context.read<SongProvider>();
+    final query = _searchController.text.trim();
+    if (query.isNotEmpty &&
+        (settings.country != songProvider.country ||
+            settings.pageSize != songProvider.pageSize)) {
+      _search(query);
+    }
   }
 
   @override
@@ -260,7 +269,8 @@ class _HomePageState extends State<HomePage> {
           isFavorite: favorites.isFavorite(song.trackId),
           onTap: () => openSongDetail(context, song),
           onLongPress: () => showSongActions(context, song),
-          onFavoritePressed: () => favorites.toggle(song),
+          onFavoritePressed: () =>
+              context.read<FavoritesProvider>().toggle(song),
         );
       },
     );
@@ -285,7 +295,8 @@ class _HomePageState extends State<HomePage> {
           isFavorite: favorites.isFavorite(song.trackId),
           onTap: () => openSongDetail(context, song),
           onLongPress: () => showSongActions(context, song),
-          onFavoritePressed: () => favorites.toggle(song),
+          onFavoritePressed: () =>
+              context.read<FavoritesProvider>().toggle(song),
         );
       },
     );

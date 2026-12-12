@@ -100,7 +100,8 @@ class DetailPage extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
-                onPressed: () => favorites.toggle(song),
+                onPressed: () =>
+                    context.read<FavoritesProvider>().toggle(song),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   backgroundColor: isFavorite

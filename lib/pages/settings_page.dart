@@ -49,7 +49,9 @@ class SettingsPage extends StatelessWidget {
                         ),
                     ],
                     onChanged: (value) {
-                      if (value != null) settings.setCountry(value);
+                      if (value != null) {
+                        context.read<SettingsProvider>().setCountry(value);
+                      }
                     },
                   ),
                 ),
@@ -58,7 +60,7 @@ class SettingsPage extends StatelessWidget {
                   leading: const Icon(Icons.tune),
                   title: const Text('Lagu per halaman'),
                   subtitle: Text(
-                    '${settings.pageSize} lagu • berlaku pada pencarian berikutnya',
+                    '${settings.pageSize} lagu per pencarian',
                   ),
                   trailing: DropdownButton<int>(
                     value: settings.pageSize,
@@ -68,7 +70,9 @@ class SettingsPage extends StatelessWidget {
                         DropdownMenuItem(value: size, child: Text('$size')),
                     ],
                     onChanged: (value) {
-                      if (value != null) settings.setPageSize(value);
+                      if (value != null) {
+                        context.read<SettingsProvider>().setPageSize(value);
+                      }
                     },
                   ),
                 ),
@@ -107,7 +111,9 @@ class SettingsPage extends StatelessWidget {
                     ],
                     selected: {settings.themeMode},
                     onSelectionChanged: (selection) {
-                      settings.setThemeMode(selection.first);
+                      context
+                          .read<SettingsProvider>()
+                          .setThemeMode(selection.first);
                     },
                   ),
                 ],
