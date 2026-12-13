@@ -94,5 +94,75 @@ void main() {
       expect(provider.songs, isEmpty);
       expect(db.favorites, isEmpty);
     });
+
+    test('add tidak menggandakan lagu yang sama dan menaruh terbaru di atas',
+        () async {
+      final db = FakeDatabaseService();
+      final provider = FavoritesProvider(db);
+      await provider.load();
+      final first = makeSong(trackId: 1, title: 'Pertama');
+      final second = makeSong(trackId: 2, title: 'Kedua');
+
+      await provider.add(first);
+      await provider.add(second);
+      expect(provider.songs.map((s) => s.trackId), [2, 1]);
+
+      await provider.add(first);
+      expect(provider.count, 2);
+      expect(provider.songs.map((s) => s.trackId), [1, 2]);
+      expect(db.favorites.map((s) => s.trackId), [1, 2]);
+    });
+
+    test('remove lalu add ulang (undo) mengembalikan favorit ke daftar dan DB',
+        () async {
+      final db = FakeDatabaseService();
+      final provider = FavoritesProvider(db);
+      final song = makeSong(trackId: 10, title: 'Lagu Undo');
+      await provider.load();
+      await provider.add(song);
+
+      await provider.remove(song.trackId);
+      expect(provider.isFavorite(song.trackId), isFalse);
+      expect(provider.count, 0);
+      expect(db.favorites, isEmpty);
+
+      await provider.add(song);
+      expect(provider.isFavorite(song.trackId), isTrue);
+      expect(provider.count, 1);
+      expect(provider.songs.single.title, 'Lagu Undo');
+      expect(db.favorites, hasLength(1));
+    });
+
+    test('load membaca favorit awal dari database dan menandai selesai loading',
+        () async {
+      final db = FakeDatabaseService();
+      db.favorites.addAll([
+        makeSong(trackId: 20, title: 'Tersimpan 1'),
+        makeSong(trackId: 21, title: 'Tersimpan 2'),
+      ]);
+      final provider = FavoritesProvider(db);
+      expect(provider.isLoading, isTrue);
+
+      await provider.load();
+
+      expect(provider.isLoading, isFalse);
+      expect(provider.count, 2);
+      expect(provider.isFavorite(20), isTrue);
+      expect(provider.isFavorite(21), isTrue);
+    });
+
+    test('remove dengan trackId yang tidak ada tidak memengaruhi favorit lain',
+        () async {
+      final db = FakeDatabaseService();
+      final provider = FavoritesProvider(db);
+      final song = makeSong(trackId: 30, title: 'Tetap Ada');
+      await provider.load();
+      await provider.add(song);
+
+      await provider.remove(9999);
+
+      expect(provider.count, 1);
+      expect(provider.isFavorite(30), isTrue);
+    });
   });
 }
