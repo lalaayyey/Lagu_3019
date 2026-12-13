@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/app_constants.dart';
 import '../models/song.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/settings_provider.dart';
@@ -22,14 +23,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  static const List<String> _suggestions = [
-    'dangdut',
-    'rock indonesia',
-    'lagu galau',
-    'akustik',
-    'sheila on 7',
-  ];
-
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
   bool _didStart = false;
@@ -64,7 +57,7 @@ class _HomePageState extends State<HomePage> {
 
   void _onQueryChanged(String value) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 450), () {
+    _debounce = Timer(AppConstants.searchDebounceDuration, () {
       if (!mounted) return;
       _search(value);
     });
@@ -234,7 +227,7 @@ class _HomePageState extends State<HomePage> {
         return EmptyView(
           key: const ValueKey('empty'),
           term: provider.currentTerm,
-          suggestions: _suggestions,
+          suggestions: AppConstants.searchSuggestions,
           onSuggestionSelected: (term) {
             _searchController.text = term;
             _search(term);

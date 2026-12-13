@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../config/app_constants.dart';
 import '../models/song.dart';
 import '../services/database_service.dart';
 import '../services/itunes_service.dart';
@@ -11,7 +12,7 @@ enum SongLoadStatus { initial, loading, success, empty, error }
 class SongProvider extends ChangeNotifier {
   SongProvider(this._api, this._db);
 
-  static const String defaultTerm = 'pop indonesia';
+  static const String defaultTerm = AppConstants.defaultSearchTerm;
 
   final ItunesApi _api;
   final DatabaseService _db;
@@ -19,8 +20,8 @@ class SongProvider extends ChangeNotifier {
   SongLoadStatus _status = SongLoadStatus.initial;
   List<Song> _songs = const [];
   String _term = defaultTerm;
-  String _country = 'ID';
-  int _pageSize = 50;
+  String _country = AppConstants.defaultCountry;
+  int _pageSize = AppConstants.defaultPageSize;
   bool _fromCache = false;
   String? _errorMessage;
   int _activeRequestId = 0;

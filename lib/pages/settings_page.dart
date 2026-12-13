@@ -1,20 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/app_constants.dart';
 import '../providers/settings_provider.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
-
-  static const Map<String, String> _countries = {
-    'ID': 'Indonesia',
-    'US': 'Amerika Serikat',
-    'GB': 'Inggris',
-    'JP': 'Jepang',
-    'MY': 'Malaysia',
-  };
-
-  static const List<int> _pageSizes = [15, 20, 30, 50, 100];
 
   @override
   Widget build(BuildContext context) {
@@ -36,13 +27,15 @@ class SettingsPage extends StatelessWidget {
                   leading: const Icon(Icons.public),
                   title: const Text('Negara toko iTunes'),
                   subtitle: Text(
-                    _countries[settings.country] ?? settings.country,
+                    AppConstants.supportedCountries[settings.country] ??
+                        settings.country,
                   ),
                   trailing: DropdownButton<String>(
                     value: settings.country,
                     underline: const SizedBox.shrink(),
                     items: [
-                      for (final entry in _countries.entries)
+                      for (final entry
+                          in AppConstants.supportedCountries.entries)
                         DropdownMenuItem(
                           value: entry.key,
                           child: Text(entry.key),
@@ -66,7 +59,7 @@ class SettingsPage extends StatelessWidget {
                     value: settings.pageSize,
                     underline: const SizedBox.shrink(),
                     items: [
-                      for (final size in _pageSizes)
+                      for (final size in AppConstants.pageSizeOptions)
                         DropdownMenuItem(value: size, child: Text('$size')),
                     ],
                     onChanged: (value) {
