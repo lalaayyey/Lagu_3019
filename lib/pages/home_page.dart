@@ -26,6 +26,7 @@ class _HomePageState extends State<HomePage> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
   bool _didStart = false;
+  bool? _isGridOverride;
 
   @override
   void didChangeDependencies() {
@@ -142,6 +143,8 @@ class _HomePageState extends State<HomePage> {
     final songProvider = context.watch<SongProvider>();
     final favorites = context.watch<FavoritesProvider>();
     final theme = Theme.of(context);
+    final isWide = MediaQuery.sizeOf(context).width >= 720;
+    final isGrid = _isGridOverride ?? isWide;
 
     return Scaffold(
       appBar: AppBar(
@@ -159,30 +162,29 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Katalog Lagu 3019',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    'iTunes Search API',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+              child: Text(
+                'Katalog Lagu 3019',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: isGrid ? 'Tampilan daftar' : 'Tampilan grid',
+            onPressed: () {
+              setState(() {
+                _isGridOverride = !isGrid;
+              });
+            },
+            icon: Icon(
+              isGrid ? Icons.view_list_rounded : Icons.grid_view_rounded,
+            ),
+          ),
           IconButton(
             tooltip: 'Favorit',
             onPressed: _openFavorites,
@@ -317,11 +319,11 @@ class _HomePageState extends State<HomePage> {
         return LayoutBuilder(
           key: const ValueKey('success'),
           builder: (context, constraints) {
-            final useGrid = constraints.maxWidth >= 720;
+            final useGrid = _isGridOverride ?? (constraints.maxWidth >= 720);
             return RefreshIndicator(
               onRefresh: _refresh,
               child: useGrid
-                  ? _buildGrid(provider, favorites)
+                  ? _buildGrid(provider, favorites, constraints.maxWidth)
                   : _buildList(provider, favorites),
             );
           },
@@ -349,17 +351,29 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildGrid(SongProvider provider, FavoritesProvider favorites) {
+  Widget _buildGrid(
+    SongProvider provider,
+    FavoritesProvider favorites,
+    double maxWidth,
+  ) {
     final songs = provider.songs;
+    final gridDelegate = maxWidth >= 720
+        ? const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 240,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.76,
+          )
+        : const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.76,
+          );
     return GridView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 240,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.72,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      gridDelegate: gridDelegate,
       itemCount: songs.length,
       itemBuilder: (context, index) {
         final Song song = songs[index];

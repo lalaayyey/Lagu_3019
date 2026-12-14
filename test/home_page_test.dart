@@ -198,4 +198,38 @@ void main() {
     expect(api.calls, 3);
     expect(find.text('Lagu Acak 2'), findsOneWidget);
   });
+
+  testWidgets('tombol toggle grid/list berganti tampilan dan subtitle API tidak tampil',
+      (tester) async {
+    final settings = await _settings();
+    final api = FakeItunesApi(
+      songs: [makeSong(trackId: 90, title: 'Lagu Grid')],
+    );
+    final db = FakeDatabaseService();
+
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_buildApp(api: api, db: db, settings: settings));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('iTunes Search API'), findsNothing);
+    expect(find.byType(SongTile), findsOneWidget);
+    expect(find.byType(SongCard), findsNothing);
+
+    await tester.tap(find.byTooltip('Tampilan grid'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SongCard), findsOneWidget);
+    expect(find.byType(SongTile), findsNothing);
+
+    await tester.tap(find.byTooltip('Tampilan daftar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SongTile), findsOneWidget);
+    expect(find.byType(SongCard), findsNothing);
+  });
 }
