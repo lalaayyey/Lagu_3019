@@ -83,7 +83,7 @@ class SettingsPage extends StatelessWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.public),
-                  title: const Text('Negara toko iTunes'),
+                  title: const Text('Negara pencarian'),
                   subtitle: Text(
                     AppConstants.supportedCountries[settings.country] ??
                         settings.country,
