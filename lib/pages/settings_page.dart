@@ -2,14 +2,42 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_constants.dart';
+import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final auth = context.read<AuthProvider>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Keluar dari akun?'),
+        content: const Text('Favorit tetap tersimpan di perangkat ini.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await auth.signOut();
+    navigator.popUntil((route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
+    final auth = context.watch<AuthProvider>();
+    final user = auth.user;
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -17,6 +45,36 @@ class SettingsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _SectionTitle(label: 'Akun'),
+          Card(
+            elevation: 0,
+            color: theme.colorScheme.surfaceContainerLow,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    child: Icon(
+                      Icons.person_outline,
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                  title: Text(user?.label ?? 'Pengguna'),
+                  subtitle: Text(user?.email ?? '-'),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(Icons.logout, color: theme.colorScheme.error),
+                  title: Text(
+                    'Keluar dari akun',
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                  onTap: auth.isBusy ? null : () => _confirmSignOut(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
           _SectionTitle(label: 'Pencarian'),
           Card(
             elevation: 0,
