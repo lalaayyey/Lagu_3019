@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:katalog_lagu_3019/models/song.dart';
+import 'package:katalog_lagu_3019/services/auth_service.dart';
 import 'package:katalog_lagu_3019/services/database_service.dart';
 import 'package:katalog_lagu_3019/services/itunes_service.dart';
 
@@ -89,4 +92,75 @@ class FakeDatabaseService extends DatabaseService {
   }) async {
     return List.of(cache['$term|$country'] ?? const []);
   }
+}
+
+class FakeAuthApi implements AuthApi {
+  FakeAuthApi({
+    AppUser? initialUser,
+    this.nextError,
+  }) : _currentUser = initialUser;
+
+  final _controller = StreamController<AppUser?>.broadcast();
+  AppUser? _currentUser;
+  AuthApiException? nextError;
+  int signInCalls = 0;
+  int registerCalls = 0;
+  int signOutCalls = 0;
+
+  @override
+  AppUser? get currentUser => _currentUser;
+
+  @override
+  Stream<AppUser?> authStateChanges() async* {
+    yield _currentUser;
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<AppUser> signIn({
+    required String email,
+    required String password,
+  }) async {
+    signInCalls++;
+    final error = nextError;
+    if (error != null) {
+      nextError = null;
+      throw error;
+    }
+    final user = AppUser(uid: 'uid-1', email: email, displayName: 'Adila');
+    _currentUser = user;
+    _controller.add(user);
+    return user;
+  }
+
+  @override
+  Future<AppUser> register({
+    required String email,
+    required String password,
+    String? displayName,
+  }) async {
+    registerCalls++;
+    final error = nextError;
+    if (error != null) {
+      nextError = null;
+      throw error;
+    }
+    final user = AppUser(
+      uid: 'uid-2',
+      email: email,
+      displayName: displayName?.isEmpty == true ? null : displayName,
+    );
+    _currentUser = user;
+    _controller.add(user);
+    return user;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCalls++;
+    _currentUser = null;
+    _controller.add(null);
+  }
+
+  Future<void> dispose() => _controller.close();
 }

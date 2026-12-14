@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katalog_lagu_3019/pages/settings_page.dart';
+import 'package:katalog_lagu_3019/providers/auth_provider.dart';
 import 'package:katalog_lagu_3019/providers/settings_provider.dart';
+import 'package:katalog_lagu_3019/services/auth_service.dart';
 import 'package:katalog_lagu_3019/services/settings_service.dart';
 import 'package:katalog_lagu_3019/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fakes.dart';
 
 Future<SettingsProvider> _createSettings([
   Map<String, Object> initial = const {},
@@ -14,9 +18,25 @@ Future<SettingsProvider> _createSettings([
   return SettingsProvider(await SettingsService.load());
 }
 
-Widget _buildSettingsApp(SettingsProvider settings) {
-  return ChangeNotifierProvider<SettingsProvider>.value(
-    value: settings,
+Widget _buildSettingsApp(
+  SettingsProvider settings, {
+  AuthProvider? auth,
+}) {
+  final authProvider = auth ??
+      AuthProvider(
+        FakeAuthApi(
+          initialUser: const AppUser(
+            uid: 'uid-1',
+            email: 'adila@unand.ac.id',
+            displayName: 'Adila',
+          ),
+        ),
+      );
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+      ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+    ],
     child: MaterialApp(
       theme: buildAppTheme(Brightness.light),
       home: const SettingsPage(),
