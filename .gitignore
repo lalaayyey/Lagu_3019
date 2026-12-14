@@ -56,3 +56,6 @@ ios/Runner/GoogleService-Info.plist
 
 # Built release artifacts
 dist/
+
+# Xcode SwiftPM resolved data
+ios/**/swiftpm/
