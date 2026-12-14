@@ -14,6 +14,11 @@ class AppConstants {
     'sheila on 7',
   ];
 
+  static const List<String> randomTopics = [
+    defaultSearchTerm,
+    ...searchSuggestions,
+  ];
+
   static const Map<String, String> supportedCountries = {
     'ID': 'Indonesia',
     'US': 'Amerika Serikat',

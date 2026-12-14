@@ -165,4 +165,37 @@ void main() {
     expect(find.text('Tambah ke favorit'), findsOneWidget);
     expect(find.text('Lihat detail lagu'), findsOneWidget);
   });
+
+  testWidgets('tombol Acak dan bersihkan pencarian memuat lagu rekomendasi acak',
+      (tester) async {
+    final settings = await _settings();
+    final api = FakeItunesApi(
+      songs: [
+        makeSong(trackId: 80, title: 'Lagu Acak 1'),
+        makeSong(trackId: 81, title: 'Lagu Acak 2'),
+      ],
+    );
+    final db = FakeDatabaseService();
+
+    await tester.pumpWidget(_buildApp(api: api, db: db, settings: settings));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Acak'), findsOneWidget);
+    expect(api.calls, 1);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(api.calls, 2);
+    expect(find.text('Lagu Acak 1'), findsOneWidget);
+
+    await tester.tap(find.text('Acak'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(api.calls, 3);
+    expect(find.text('Lagu Acak 2'), findsOneWidget);
+  });
 }

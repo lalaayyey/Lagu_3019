@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:katalog_lagu_3019/config/app_constants.dart';
 import 'package:katalog_lagu_3019/models/song.dart';
 import 'package:katalog_lagu_3019/providers/favorites_provider.dart';
 import 'package:katalog_lagu_3019/providers/song_provider.dart';
@@ -111,6 +113,30 @@ void main() {
 
       expect(provider.currentTerm, 'baru');
       expect(provider.songs.single.title, 'Hasil Baru');
+    });
+
+    test('loadRandom memilih topik acak dan mengacak urutan lagu', () async {
+      final db = FakeDatabaseService();
+      final api = FakeItunesApi(
+        songs: [
+          makeSong(trackId: 1, title: 'Satu'),
+          makeSong(trackId: 2, title: 'Dua'),
+          makeSong(trackId: 3, title: 'Tiga'),
+          makeSong(trackId: 4, title: 'Empat'),
+        ],
+      );
+      final provider = SongProvider(api, db, random: Random(42));
+
+      await provider.loadRandom(country: 'ID', pageSize: 50);
+
+      expect(provider.isRandomMode, isTrue);
+      expect(AppConstants.randomTopics, contains(provider.currentTerm));
+      expect(provider.status, SongLoadStatus.success);
+      expect(provider.songs, hasLength(4));
+      expect(
+        provider.songs.map((s) => s.trackId).toSet(),
+        equals({1, 2, 3, 4}),
+      );
     });
   });
 

@@ -48,11 +48,37 @@ class _HomePageState extends State<HomePage> {
   void _search(String term) {
     _debounce?.cancel();
     final settings = context.read<SettingsProvider>();
+    final trimmed = term.trim();
+    if (trimmed.isEmpty) {
+      context.read<SongProvider>().loadRandom(
+            country: settings.country,
+            pageSize: settings.pageSize,
+          );
+      return;
+    }
     context.read<SongProvider>().search(
-          term: term,
+          term: trimmed,
           country: settings.country,
           pageSize: settings.pageSize,
         );
+  }
+
+  void _loadRandom() {
+    _debounce?.cancel();
+    if (_searchController.text.isNotEmpty) {
+      _searchController.clear();
+    }
+    final settings = context.read<SettingsProvider>();
+    context.read<SongProvider>().loadRandom(
+          country: settings.country,
+          pageSize: settings.pageSize,
+        );
+  }
+
+  void _selectTopic(String topic) {
+    _searchController.text = topic;
+    _searchController.selection = TextSelection.collapsed(offset: topic.length);
+    _search(topic);
   }
 
   void _onQueryChanged(String value) {
@@ -66,11 +92,19 @@ class _HomePageState extends State<HomePage> {
   Future<void> _refresh() async {
     final term = _searchController.text.trim();
     final settings = context.read<SettingsProvider>();
-    await context.read<SongProvider>().search(
-          term: term.isEmpty ? SongProvider.defaultTerm : term,
-          country: settings.country,
-          pageSize: settings.pageSize,
-        );
+    final songProvider = context.read<SongProvider>();
+    if (term.isEmpty) {
+      await songProvider.loadRandom(
+        country: settings.country,
+        pageSize: settings.pageSize,
+      );
+      return;
+    }
+    await songProvider.search(
+      term: term,
+      country: settings.country,
+      pageSize: settings.pageSize,
+    );
   }
 
   void _openFavorites() {
@@ -93,10 +127,13 @@ class _HomePageState extends State<HomePage> {
     final settings = context.read<SettingsProvider>();
     final songProvider = context.read<SongProvider>();
     final query = _searchController.text.trim();
-    if (query.isNotEmpty &&
-        (settings.country != songProvider.country ||
-            settings.pageSize != songProvider.pageSize)) {
-      _search(query);
+    if (settings.country != songProvider.country ||
+        settings.pageSize != songProvider.pageSize) {
+      if (query.isEmpty) {
+        _loadRandom();
+      } else {
+        _search(query);
+      }
     }
   }
 
@@ -183,8 +220,7 @@ class _HomePageState extends State<HomePage> {
                       tooltip: 'Bersihkan',
                       icon: const Icon(Icons.close),
                       onPressed: () {
-                        _searchController.clear();
-                        _search('');
+                        _loadRandom();
                       },
                     );
                   },
@@ -199,6 +235,8 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
+          if (songProvider.status != SongLoadStatus.empty)
+            _buildQuickFilterBar(songProvider, theme),
           if (songProvider.isFromCache)
             CacheBanner(message: songProvider.errorMessage ?? ''),
           Expanded(
@@ -207,6 +245,51 @@ class _HomePageState extends State<HomePage> {
               child: _buildContent(songProvider, favorites),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickFilterBar(SongProvider provider, ThemeData theme) {
+    final activeTerm = provider.currentTerm.toLowerCase();
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ActionChip(
+              avatar: Icon(
+                Icons.shuffle,
+                size: 18,
+                color: provider.isRandomMode
+                    ? theme.colorScheme.onPrimaryContainer
+                    : theme.colorScheme.primary,
+              ),
+              label: const Text('Acak'),
+              backgroundColor: provider.isRandomMode
+                  ? theme.colorScheme.primaryContainer
+                  : null,
+              labelStyle: provider.isRandomMode
+                  ? TextStyle(
+                      color: theme.colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w600,
+                    )
+                  : null,
+              onPressed: _loadRandom,
+            ),
+          ),
+          for (final topic in AppConstants.randomTopics)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(topic),
+                selected: !provider.isRandomMode && activeTerm == topic,
+                onSelected: (_) => _selectTopic(topic),
+              ),
+            ),
         ],
       ),
     );
@@ -228,10 +311,7 @@ class _HomePageState extends State<HomePage> {
           key: const ValueKey('empty'),
           term: provider.currentTerm,
           suggestions: AppConstants.searchSuggestions,
-          onSuggestionSelected: (term) {
-            _searchController.text = term;
-            _search(term);
-          },
+          onSuggestionSelected: _selectTopic,
         );
       case SongLoadStatus.success:
         return LayoutBuilder(
