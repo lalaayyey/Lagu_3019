@@ -6,6 +6,8 @@ import 'package:katalog_lagu_3019/providers/settings_provider.dart';
 import 'package:katalog_lagu_3019/providers/song_provider.dart';
 import 'package:katalog_lagu_3019/services/settings_service.dart';
 import 'package:katalog_lagu_3019/theme/app_theme.dart';
+import 'package:katalog_lagu_3019/widgets/song_card.dart';
+import 'package:katalog_lagu_3019/widgets/song_tile.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -100,5 +102,67 @@ void main() {
 
     expect(find.text('Tidak ada lagu ditemukan'), findsOneWidget);
     expect(find.text('dangdut'), findsOneWidget);
+  });
+
+  testWidgets('menampilkan CacheBanner saat mode offline memakai cache SQLite',
+      (tester) async {
+    final settings = await _settings();
+    final api = FakeItunesApi(failuresBeforeSuccess: 1);
+    final db = FakeDatabaseService();
+    db.cache['pop indonesia|ID'] = [
+      makeSong(trackId: 50, title: 'Lagu Dari Cache'),
+    ];
+
+    await tester.pumpWidget(_buildApp(api: api, db: db, settings: settings));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Lagu Dari Cache'), findsOneWidget);
+    expect(find.textContaining('Mode offline'), findsOneWidget);
+  });
+
+  testWidgets('menampilkan SongCard pada layar lebar dan SongTile pada layar sempit',
+      (tester) async {
+    final settings = await _settings();
+    final api = FakeItunesApi(
+      songs: [makeSong(trackId: 60, title: 'Lagu Responsif')],
+    );
+    final db = FakeDatabaseService();
+
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_buildApp(api: api, db: db, settings: settings));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(SongCard), findsOneWidget);
+    expect(find.byType(SongTile), findsNothing);
+
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SongTile), findsOneWidget);
+    expect(find.byType(SongCard), findsNothing);
+  });
+
+  testWidgets('long-press pada lagu membuka bottom sheet aksi', (tester) async {
+    final settings = await _settings();
+    final api = FakeItunesApi(
+      songs: [makeSong(trackId: 70, title: 'Lagu Aksi')],
+    );
+    final db = FakeDatabaseService();
+
+    await tester.pumpWidget(_buildApp(api: api, db: db, settings: settings));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    await tester.longPress(find.text('Lagu Aksi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tambah ke favorit'), findsOneWidget);
+    expect(find.text('Lihat detail lagu'), findsOneWidget);
   });
 }

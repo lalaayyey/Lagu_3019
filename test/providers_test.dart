@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:katalog_lagu_3019/models/song.dart';
 import 'package:katalog_lagu_3019/providers/favorites_provider.dart';
 import 'package:katalog_lagu_3019/providers/song_provider.dart';
+import 'package:katalog_lagu_3019/services/itunes_service.dart';
 
 import 'fakes.dart';
 
@@ -74,6 +78,39 @@ void main() {
       expect(api.lastLimit, 50);
       expect(provider.songs, hasLength(3));
       expect(provider.status, SongLoadStatus.success);
+    });
+
+    test('mengabaikan respons pencarian lama saat pencarian baru lebih cepat',
+        () async {
+      final db = FakeDatabaseService();
+      final slowCompleter = Completer<SearchResult>();
+      final fastCompleter = Completer<SearchResult>();
+      final api = _QueuedItunesApi([slowCompleter.future, fastCompleter.future]);
+      final provider = SongProvider(api, db);
+
+      final firstSearch =
+          provider.search(term: 'lama', country: 'ID', pageSize: 20);
+      final secondSearch =
+          provider.search(term: 'baru', country: 'ID', pageSize: 20);
+
+      fastCompleter.complete(
+        SearchResult(
+          term: 'baru',
+          songs: [makeSong(trackId: 2, title: 'Hasil Baru')],
+        ),
+      );
+      await secondSearch;
+
+      slowCompleter.complete(
+        SearchResult(
+          term: 'lama',
+          songs: [makeSong(trackId: 1, title: 'Hasil Lama')],
+        ),
+      );
+      await firstSearch;
+
+      expect(provider.currentTerm, 'baru');
+      expect(provider.songs.single.title, 'Hasil Baru');
     });
   });
 
@@ -165,4 +202,20 @@ void main() {
       expect(provider.isFavorite(30), isTrue);
     });
   });
+}
+
+class _QueuedItunesApi implements ItunesApi {
+  _QueuedItunesApi(this._responses);
+
+  final List<Future<SearchResult>> _responses;
+  int _index = 0;
+
+  @override
+  Future<SearchResult> searchSongs({
+    required String term,
+    required String country,
+    required int limit,
+  }) {
+    return _responses[_index++];
+  }
 }
